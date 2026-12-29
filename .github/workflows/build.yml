@@ -1,4 +1,4 @@
-name: APK
+name: Juegos
 on:
   push:
     branches: [main]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: write
 jobs:
-  build:
+  mitades:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,8 +17,41 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.11.1
-      - run: gradle assembleDebug --no-daemon
-      - run: cp app/build/outputs/apk/debug/app-debug.apk Mitades.apk
-      - run: gh release create "v${{ github.run_number }}" Mitades.apk --title "Mitades v${{ github.run_number }}" --notes "Descargá Mitades.apk e instalalo."
+      - run: gradle -p mitades assembleDebug --no-daemon
+      - run: cp mitades/app/build/outputs/apk/debug/app-debug.apk Mitades.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mitades
+          path: Mitades.apk
+  hanoi:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "pyinstaller==6.*"
+      - run: pyinstaller --onefile --windowed --name "Torres de Hanoi" hanoi.py
+        working-directory: hanoi
+      - name: Armar el zip portable
+        working-directory: hanoi
+        run: |
+          New-Item -ItemType Directory "Torres de Hanoi"
+          Copy-Item "dist/Torres de Hanoi.exe", JUGAR_HANOI.bat, LEEME.txt, hanoi.py, hanoi.pyw "Torres de Hanoi"
+          Compress-Archive "Torres de Hanoi" ../Torres_de_Hanoi.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hanoi
+          path: Torres_de_Hanoi.zip
+  publicar:
+    # solo desde main; en otras ramas se compila sin publicar
+    if: github.ref == 'refs/heads/main'
+    needs: [mitades, hanoi]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: gh release create "v${{ github.run_number }}" Mitades.apk Torres_de_Hanoi.zip --repo "${{ github.repository }}" --title "Juegos v${{ github.run_number }}" --notes "Mitades.apk para Android y Torres_de_Hanoi.zip para Windows."
         env:
           GH_TOKEN: ${{ github.token }}

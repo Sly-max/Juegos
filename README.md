@@ -1,3 +1,9 @@
-# Mitades
-Puzzle lógico para Android: círculos y rombos en una grilla 6x6, tableros al azar y tres niveles.
-El APK se descarga desde [Releases](../../releases/latest).
+# Juegos
+
+| Juego | Para | Descargar |
+| --- | --- | --- |
+| **Mitades**: puzzle lógico de círculos y rombos en una grilla 6x6, con tres niveles. | Android | [Mitades.apk](../../releases/latest/download/Mitades.apk) |
+| **Torres de Hanói**: de 3 a 8 discos, con resolución automática y el algoritmo recursivo en pantalla. | Windows | [Torres_de_Hanoi.zip](../../releases/latest/download/Torres_de_Hanoi.zip) |
+
+- **Mitades:** abrí el APK en el teléfono e instalalo.
+- **Torres de Hanói:** descomprimí el zip y hacé doble clic en `Torres de Hanoi.exe`. No hace falta instalar nada.
