@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Torres de Hanói</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#181825">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+body{min-height:100dvh;display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px;font-family:system-ui,sans-serif;background:#181825;color:#cdd6f4;user-select:none;touch-action:manipulation}
+h1{font-size:24px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+button,select{font:600 15px system-ui,sans-serif;color:#cdd6f4;background:#313244;border:0;border-radius:8px;padding:11px 14px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+#solve{background:#a6e3a1;color:#11111b}
+#solve.stop{background:#f38ba8}
+#num{color:#f9e2af;font-size:18px;min-width:22px;text-align:center}
+#moves{color:#89b4fa;font-weight:700}
+main{width:min(100%,1100px);display:flex;gap:12px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+#board{flex:1 1 480px;background:#11111b;border-radius:12px;padding:12px 6px;display:grid;grid-template-columns:repeat(3,1fr)}
+.peg{background:none;border-radius:8px;padding:0;display:flex;flex-direction:column;align-items:center;min-width:0}
+.pole{position:relative;width:100%;height:min(46dvh,330px);min-height:250px;border-bottom:12px solid #45475a}
+.pole::before{content:"";position:absolute;bottom:0;left:calc(50% - 5px);width:10px;height:82%;background:#45475a;border-radius:5px 5px 0 0}
+.peg.sel .pole::before{background:#f9e2af}
+.disk{position:absolute;left:50%;transform:translateX(-50%);height:24px;border-radius:6px;color:#11111b;font:700 13px/24px system-ui,sans-serif;text-align:center}
+.peg.sel .disk:last-child{bottom:calc(82% + 8px)!important;outline:2px solid #fff}
+.name{margin-top:8px}
+.role{font-size:11px;margin-top:2px}
+#code{background:#1e1e2e;border:2px solid #45475a;border-radius:10px;padding:12px;font:13px/24px Consolas,monospace;min-width:240px}
+#code b{font:700 13px system-ui,sans-serif;color:#89dceb;display:block;margin-bottom:4px}
+#code div{white-space:pre;padding:0 6px;border:1px solid transparent;border-radius:4px}
+#code div.on{background:#313244;border-color:#a6e3a1;font-weight:700}
+#code i{font-style:normal;color:#f38ba8}
+#code u{text-decoration:none;color:#f9e2af}
+#win{display:none;background:#a6e3a1;color:#11111b;border-radius:10px;padding:10px 18px;text-align:center;font-weight:700}
+#min{color:#fab387;font-weight:700;text-align:center}
+#status{text-align:center;min-height:40px}
+a{color:#89b4fa}
+</style>
+</head>
+<body>
+<h1>Torres de Hanói</h1>
+<div class="bar">
+  <span>Discos:</span><button id="sub">➖</button><b id="num"></b><button id="add">➕</button>
+  <button id="reset">🔄 Reiniciar</button><button id="solve"></button>
+  <select id="speed" aria-label="Velocidad"><option value="450">Lento</option><option value="220" selected>Normal</option><option value="90">Rápido</option></select>
+</div>
+<div id="moves"></div>
+<div id="win"></div>
+<main>
+  <div id="board"></div>
+  <div id="code"><b>⚡ Algoritmo de Solución:</b><div><i>def </i>hanoi(n, a, b, c):</div><div><i>    if </i>n == 0: <i>return</i></div><div>    hanoi<u>(n-1, a, c, b)</u></div><div>    move(a, c)</div><div>    hanoi<u>(n-1, b, a, c)</u></div></div>
+</main>
+<div id="min"></div>
+<div id="status"></div>
+<a href="../">Jugar Mitades</a>
+<script>
+const $=id=>document.getElementById(id);
+const COLORS=["#f38ba8","#fab387","#f9e2af","#a6e3a1","#89dceb","#89b4fa","#cba6f7","#eba0ac"];
+const INFO={A:["INICIO","#a6e3a1"],B:["AUXILIAR","#89b4fa"],C:["DESTINO (META)","#f9e2af"]};
+let n=4,pegs,sel,moves,timer=null,solving=false;
+const min=()=>2**n-1;
+function say(t,color="#cdd6f4"){$("status").textContent=t;$("status").style.color=color;}
+function draw(){
+  $("board").innerHTML="";
+  for(const id in pegs){
+    const peg=document.createElement("button");
+    peg.className="peg"+(sel===id?" sel":"");peg.dataset.id=id;
+    const pole=document.createElement("div");pole.className="pole";
+    pegs[id].forEach((size,i)=>{
+      const d=document.createElement("div");d.className="disk";d.textContent=size;
+      d.style.width=(30+(size-1)*62/(n-1))+"%";
+      d.style.bottom=(i*27)+"px";
+      d.style.background=COLORS[size-1];
+      pole.appendChild(d);
+    });
+    peg.append(pole);
+    peg.insertAdjacentHTML("beforeend",`<span class="name">Torre ${id}</span><span class="role" style="color:${INFO[id][1]}">${INFO[id][0]}</span>`);
+    peg.onclick=()=>click(id);
+    $("board").appendChild(peg);
+  }
+  $("num").textContent=n;
+  $("moves").textContent="Movimientos realizados: "+moves;
+  $("min").textContent=`🎯 Mínimo de movimientos: 2^${n} - 1 = ${min()}`;
+  $("sub").disabled=solving||n<=3;$("add").disabled=solving||n>=8;
+  $("solve").textContent=solving?"⏹ Detener":"⚡ Resolver Solo";
+  $("solve").classList.toggle("stop",solving);
+  const won=!solving&&pegs.C.length===n;
+  $("win").style.display=won?"block":"none";
+  $("win").textContent=`🎉 ¡FELICITACIONES! Resuelto en ${moves} movimientos (mínimo posible: ${min()})`;
+}
+function highlight(on){$("code").querySelectorAll("div")[3].classList.toggle("on",on);}
+function stop(){clearTimeout(timer);solving=false;highlight(false);}
+function reset(){
+  stop();
+  pegs={A:Array.from({length:n},(_,i)=>n-i),B:[],C:[]};sel=null;moves=0;
+  say("Tocá una torre para levantar su disco de arriba y después la torre destino.");
+  draw();
+}
+function move(a,c){pegs[c].push(pegs[a].pop());moves++;}
+function click(id){
+  if(solving)return;
+  if(!sel){
+    if(!pegs[id].length)return;
+    sel=id;say(`Disco ${pegs[id].at(-1)} levantado de Torre ${id}. Tocá la torre destino.`,"#f9e2af");
+  }else if(sel===id){
+    sel=null;say("Selección cancelada.","#a6adc8");
+  }else{
+    const disk=pegs[sel].at(-1),top=pegs[id].at(-1);
+    if(top<disk)say(`❌ Movimiento inválido: no podés poner el disco ${disk} sobre el disco ${top}.`,"#f38ba8");
+    else{say(`✅ Movido disco ${disk} de Torre ${sel} a Torre ${id}.`,"#a6e3a1");move(sel,id);}
+    sel=null;
+  }
+  draw();
+}
+function solveAll(){
+  if(solving){stop();say("Resolución automática pausada.","#fab387");draw();return;}
+  if(pegs.A.length!==n)reset();
+  const list=[];
+  (function hanoi(k,a,b,c){if(k===0)return;hanoi(k-1,a,c,b);list.push([a,c]);hanoi(k-1,b,a,c);})(n,"A","B","C");
+  solving=true;sel=null;let i=0;
+  (function step(){
+    if(i===list.length){stop();say("✅ ¡Juego completado con el algoritmo recursivo!","#a6e3a1");draw();return;}
+    const [a,c]=list[i++];
+    move(a,c);highlight(true);
+    say(`Paso ${i}/${list.length}: move('${a}', '${c}')`);
+    draw();
+    timer=setTimeout(step,+$("speed").value);
+  })();
+}
+$("sub").onclick=()=>{n--;reset();};
+$("add").onclick=()=>{n++;reset();};
+$("reset").onclick=reset;
+$("solve").onclick=solveAll;
+reset();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
