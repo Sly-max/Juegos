@@ -1,7 +1,7 @@
 name: Juegos
 on:
   push:
-    branches: [main]
+    branches: [main, claude/hopeful-ptolemy-59i5d1]
   workflow_dispatch:
 permissions:
   contents: write
