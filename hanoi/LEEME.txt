@@ -1,0 +1,16 @@
+========================================
+   TORRES DE HANÓI - EDICIÓN PORTABLE
+========================================
+
+¡Bienvenido! Este juego es 100% portable y no requiere instalar nada para jugarlo.
+
+FORMAS DE JUGAR:
+1. Haz doble clic en "Torres de Hanoi.exe" (Ejecutable portable directo, sin consola ni dependencias).
+2. O haz doble clic en "JUGAR_HANOI.bat".
+
+NOVEDADES DE ESTA VERSIÓN:
+- Algoritmo de solución en pantalla: En la esquina superior derecha puedes ver el algoritmo recursivo exacto y cómo se resalta mientras resuelve.
+- Mínimo de movimientos abajo: Muestra en tiempo real la fórmula y la cantidad exacta mínima necesaria (2^n - 1) para la cantidad de discos elegida.
+- Totalmente portable: Puedes copiar esta carpeta "TRores de Hanoi" a un pendrive o cualquier otra computadora con Windows y funcionará al instante.
+- Modificable: Cambia la cantidad de discos entre 3 y 8 con los botones ➕ y ➖.
+- 3 Torres fijas: Torre A (Inicio), Torre B (Auxiliar) y Torre C (Destino / Meta).
